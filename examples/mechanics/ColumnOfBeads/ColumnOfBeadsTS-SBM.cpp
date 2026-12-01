@@ -143,6 +143,10 @@ int main(int argc, char* argv[]) {
     // -- (3) one step non smooth problem
     auto osnspb = std::make_shared<siconos::nonsmooth_formulations::LCP>(SICONOS_LCP_NSGS_SBM);
     osnspb->setMStorageType(NM_SPARSE_BLOCK);
+    // The reference was computed with an accurate solution: the default tolerance of NSGS,
+    // measured with the scaled natural-map error of numerics (relative per contact), stops
+    // earlier
+    osnspb->numericsSolverOptions()->dparam[SICONOS_DPARAM_TOL] = 1e-10;
     // -- (4) Simulation setup with (1) (2) (3)
     auto s =
         std::make_shared<siconos::simulation::TimeStepping>(columnOfBeads, t, OSI, osnspb);

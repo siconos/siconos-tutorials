@@ -342,10 +342,13 @@ int main() {
     chk.atLeast("lowest point of the boxes", minLowestZ, groundZ - margin);
     chk.atLeast("distance between the centres", minCentreDistance, 1. - margin);
     chk.atMost("max energy increase in one step", energyIncrease.value(), 1e-5 * E0);
-    // - both boxes at rest, lying on a face (they may still slide and spin: no friction)
+    // - both boxes at rest, lying on a face (they may still slide and spin: no friction).
+    //   With e = 0.8, a resting contact keeps micro-bouncing at velocities of order g h
+    //   (Moreau-Jean scheme): the final vertical velocity is bounded by g h, not by a fixed
+    //   value below it (its value at T depends on the phase of these micro-bounces)
     for (auto [name, b] : {std::pair{"box 1", body}, std::pair{"box 2", body2}}) {
       chk.atMost(std::string("final vertical velocity of ") + name,
-                 std::abs(b->twist_read()(2)), 1e-2);
+                 std::abs(b->twist_read()(2)), g * h);
       chk.atLeast(std::string("final orientation of ") + name + ": on a face",
                   rb::verticalAxisCosine(b->q_read()), 0.999);
     }

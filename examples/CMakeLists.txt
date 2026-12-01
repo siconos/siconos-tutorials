@@ -325,10 +325,13 @@ foreach(current_dir IN LISTS EXAMPLES_DIRECTORIES)
 
       # python drivers of a directory share its .siconos/ and addons/
       # (built on the fly by the siconos script): never run them concurrently.
+      # MPLBACKEND=Agg: matplotlib draws off screen, so that plt.show() at the end of a
+      # script returns at once (with an interactive backend, e.g. macosx, it waits for the
+      # window to be closed and the test times out)
       set_tests_properties(py_${test_name} PROPERTIES
         TIMEOUT ${tests_timeout}
         RESOURCE_LOCK ${test_dir_name}
-        ENVIRONMENT "SICONOS_EXAMPLES_SHORT_RUN=1")
+        ENVIRONMENT "SICONOS_EXAMPLES_SHORT_RUN=1;MPLBACKEND=Agg")
     else()
       # -- C++ --
       # A test for the build part (siconos --no-exec)
@@ -346,7 +349,7 @@ foreach(current_dir IN LISTS EXAMPLES_DIRECTORIES)
       set_tests_properties(run_${test_name} PROPERTIES
         DEPENDS build_${test_name}
         TIMEOUT ${tests_timeout}
-        ENVIRONMENT "SICONOS_EXAMPLES_SHORT_RUN=1")
+        ENVIRONMENT "SICONOS_EXAMPLES_SHORT_RUN=1;MPLBACKEND=Agg")
 
     endif()
   endforeach()

@@ -267,8 +267,11 @@ margin = h * np.sqrt(2 * g * position_init) + 0.05
 chk.at_least("lowest point of the boxes", min_lowest_z, ground_z - margin)
 chk.at_least("distance between the centres", min_centre_distance, 1 - margin)
 chk.at_most("max energy increase in one step", energy_increase.value, 1e-5 * E0)
+# with e = 0.8, a resting contact keeps micro-bouncing at velocities of order g h
+# (Moreau-Jean scheme): the final vertical velocity is bounded by g h, not by a fixed value
+# below it (its value at T depends on the phase of these micro-bounces)
 for name, b in (("box 1", body), ("box 2", body2)):
-    chk.at_most(f"final vertical velocity of {name}", abs(b.twist()[2]), 1e-2)
+    chk.at_most(f"final vertical velocity of {name}", abs(b.twist()[2]), g * h)
     chk.at_least(
         f"final orientation of {name}: on a face", rc.vertical_axis_cosine(b.q()), 0.999
     )
