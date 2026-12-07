@@ -82,3 +82,66 @@ The full table and its analysis are in `docs/devel/GFC3D_NSGS_VELOCITY.md` §6. 
 - It is about as fast as WR for rigid bodies with few contacts each.
 - For a FEM-like M, it gains in setup: 3nc solves instead of n for the current WR reduction.
   Z is then dense and larger than W, so a sweep costs more with k = 1 and the same with k = 10.
+
+## `lma_benchmark.c`: the LMA benchmark (elastic block pressed and sheared on a rigid plane)
+
+Benchmark of the LMA (Laboratoire de Mécanique et d'Acoustique, Marseille), published in
+M. Raous, P. Chabrand, F. Lebon, *Numerical methods for frictional contact problems and
+applications*, Journal de Mécanique Théorique et Appliquée 7(1), 111–128, 1988, §7.1 "Contact
+of a long bar on a plane surface" (hal-04685568):
+
+- **Geometry and material:** half block ADEG, h = 40 mm (full width 2h), plane strain,
+  E = 13000 daN/mm², ν = 0.2.
+- **Boundary conditions:** u_x = 0 on DE (symmetry), u_x = u_y = 0 at D.
+- **Loads:** force density F on GA (along x) and f on EG (along y), in daN/mm².
+- **Contact:** Coulomb friction μ on AD against a rigid plane.
+
+The program writes the static problem as a global friction-contact problem:
+K u = f_ext + H r, u_c = Hᵀ u, with M = K (Dirichlet dofs removed), q = f_ext and b = 0.
+
+- **2D:** the mesh is crossed P1 triangles (4 per cell, with a centre node, as in the paper).
+  There are `--nx` columns along AD, and `--ny` rows that can be graded toward AD with
+  `--grade`.
+- **3D** (`--3d nz`): the same mesh is extruded into nz layers, each prism split into 3
+  tetrahedra. u_z = 0 is imposed on the two side faces (plane strain), except on the contact
+  line. The paper's values are then compared on the mid plane.
+
+For the 5 cases of Table 1, the program prints the separated (AB), sliding (BC) and stuck
+(CD) parts of AD next to the paper's values. `--table2` prints the nodal values next to
+Table 2 (μ = 1, F = 10, f = −5).
+
+| μ | F | f | AB / BC / CD (mm), paper | this program, nx = 32 |
+|---|---|---|---|---|
+| 1 | 10 | −5 | 3.75 / 18.75 / 17.5 | 3.75 / 18.75 / 17.50 |
+| 1 | 15 | −5 | 3.75 / 26.25 / 10 | 3.75 / 26.25 / 10.00 |
+| 0.2 | 10 | −5 | 0 / 40 / 0 | 0 / 40 / 0 |
+| 0.2 | 10 | −15 | 0 / 23.75 / 16.25 | 0 / 23.75 / 16.25 |
+| 0.2 | 10 | −25 | 0 / 3.75 / 36.25 | 0 / 3.75 / 36.25 |
+
+- The paper's node counts include D in the stuck part; D is fixed and is not a contact node
+  here.
+- With nx = 32 (uniform, or `--ny 8 --grade 1.38`, 1 096 dofs) the lengths are the paper's.
+  On finer meshes they converge to about 3.1 / 19.4 / 17.5 mm for the first case.
+- Table 2 (nx = 32): same contact states node by node.
+  - Reactions: within 1 %, except 6 % at the first contact node after the separated part.
+  - Tangential displacements: within 1 % near A; up to 15 % next to the stuck part, where they
+    are small.
+  - Gaps of the 3 separated nodes: about 12 %.
+
+  The paper's mesh (230 nodes) is coarser away from AD.
+- The 5 cases on the 1 096-dof mesh are the siconos test data
+  `GFC2D_LMA_block_*.dat`, used by `test_gfc2d_lma_block`.
+
+Build it as `gfc3d_nsgs_benchmark.c` above, then run:
+
+```bash
+./lma_benchmark                                     # Table 1, nx = ny = 32, GFC2D_NSN_AC
+./lma_benchmark --table2                            # Table 2
+./lma_benchmark --nx 128 --solver 723               # GFC2D_NSGS_WR on a finer mesh
+./lma_benchmark --3d 2 --case 1 --solver 605        # 3D, GFC3D_NSGS
+./lma_benchmark --nx 64 --factorize --case 3        # also time one LU of K
+./lma_benchmark --nx 32 --ny 8 --grade 1.38 --case 1 --dump lma.dat
+```
+
+Other options: `--case 1..5`, `--mu x --F x --f x` (one load case), `--tol`, `--itermax`,
+`--verbose`. The timings on refined meshes are in siconos `docs/devel/NSN_FEM_PROFILE.md`.
