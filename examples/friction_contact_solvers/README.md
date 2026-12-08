@@ -164,3 +164,17 @@ python lma_viz.py lma3d_case1.vtk --show            # interactive window
 ```
 
 The script is not run as a test: it needs the files written by the C program.
+
+### FCLIB files (`--fclib dir`)
+
+With siconos built with `WITH_FCLIB`, `--fclib dir` writes each solved case of Table 1 as an
+FCLIB global problem `dir/LMA_block-ndof-<free dofs>-nc-<contacts>-<case>.hdf5`: M = K, H, f,
+w = 0, μ, a description of the mesh and of the case (info group), a zero initial guess
+(`/guesses/1`) and the computed solution (`/solution`: v, u, r). Use a tight tolerance, for
+example:
+
+```bash
+./lma_benchmark --nx 32 --ny 4 --3d 16 --solver 606 --tol 1e-12 --fclib .
+```
+
+The 3D problems of the fclib-library (`Global/siconos/LMA_block`) were generated this way.
