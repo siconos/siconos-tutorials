@@ -145,3 +145,22 @@ Build it as `gfc3d_nsgs_benchmark.c` above, then run:
 
 Other options: `--case 1..5`, `--mu x --F x --f x` (one load case), `--tol`, `--itermax`,
 `--verbose`. The timings on refined meshes are in siconos `docs/devel/NSN_FEM_PROFILE.md`.
+
+### Visualization (`lma_viz.py`, pyvista)
+
+`--vtk prefix` writes one legacy VTK file per case (`prefix_case<k>.vtk`, or `prefix.vtk` with
+`--mu`). It holds the mesh, the displacement, the nodal contact reactions in the global frame,
+and the contact states (−1 not a contact node, 0 separated, 1 sliding, 2 stuck). Per simplex,
+it also holds the stress (xx yy zz xy yz xz, with σ_zz of plane strain in 2D) and its von
+Mises equivalent. `lma_viz.py` draws the deformed blocks, displacements amplified, colored
+by the von Mises stress, with the contact nodes colored by state. In 2D it adds a panel with
+the reactions along AD. In 3D the AB/BC/CD counts are those of the mid plane.
+
+```bash
+./lma_benchmark --vtk lma2d                         # the 5 cases of Table 1
+python lma_viz.py lma2d_case*.vtk -o lma2d.png
+./lma_benchmark --3d 4 --case 1 --vtk lma3d
+python lma_viz.py lma3d_case1.vtk --show            # interactive window
+```
+
+The script is not run as a test: it needs the files written by the C program.

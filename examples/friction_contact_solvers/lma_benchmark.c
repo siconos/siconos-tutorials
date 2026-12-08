@@ -98,6 +98,8 @@ typedef struct {
   int* contact_node; /* contact -> node */
   int* contact_i;    /* contact -> column index along AD */
   int* contact_k;    /* contact -> layer (3D) */
+  int ncell;         /* simplices (triangles or tetrahedra) */
+  int* cell;         /* dim + 1 nodes per simplex */
 } Mesh;
 
 static int node2(const Mesh* m, int i, int j) { return i + (m->nx + 1) * j; }
@@ -106,11 +108,12 @@ static int centre2(const Mesh* m, int i, int j) {
 }
 static int node3(const Mesh* m, int a2, int k) { return a2 + m->n2 * k; }
 
-/* plane-strain (2D) or 3D isotropic stiffness of a P1 simplex, added to the triplet K */
-static void add_simplex(Mesh* m, NumericsMatrix* Kt, const int* nd) {
+#define LAME_LAMBDA (YOUNG * POISSON / ((1 + POISSON) * (1 - 2 * POISSON)))
+#define LAME_MU (YOUNG / (2 * (1 + POISSON)))
+
+/* gradients G[a] of the barycentric functions of a P1 simplex; returns its measure */
+static double simplex_gradients(const Mesh* m, const int* nd, double G[4][3]) {
   const int d = m->dim, nv = d + 1;
-  const double E = YOUNG, nu = POISSON;
-  const double lam = E * nu / ((1 + nu) * (1 - 2 * nu)), mu = E / (2 * (1 + nu));
   double J[3][3] = {{0}}, inv[3][3] = {{0}}, det;
   for (int r = 0; r < d; r++)
     for (int c = 0; c < d; c++) J[r][c] = m->X[d * nd[c + 1] + r] - m->X[d * nd[0] + r];
@@ -134,9 +137,9 @@ static void add_simplex(Mesh* m, NumericsMatrix* Kt, const int* nd) {
     inv[2][1] = (J[0][1] * J[2][0] - J[0][0] * J[2][1]) / det;
     inv[2][2] = (J[0][0] * J[1][1] - J[0][1] * J[1][0]) / det;
   }
-  const double measure = fabs(det) / (d == 2 ? 2.0 : 6.0);
-  double G[4][3] = {{0}}; /* gradients of the barycentric functions: rows of J^{-T} */
-  for (int c = 0; c < d; c++) {
+  for (int a = 0; a < 4; a++)
+    for (int c = 0; c < 3; c++) G[a][c] = 0.0;
+  for (int c = 0; c < d; c++) { /* rows of J^{-T} */
     double s = 0.0;
     for (int a = 1; a < nv; a++) {
       G[a][c] = inv[a - 1][c];
@@ -144,6 +147,18 @@ static void add_simplex(Mesh* m, NumericsMatrix* Kt, const int* nd) {
     }
     G[0][c] = -s;
   }
+  return fabs(det) / (d == 2 ? 2.0 : 6.0);
+}
+
+/* plane-strain (2D) or 3D isotropic stiffness of a P1 simplex, added to the triplet K; the
+ * simplex is also recorded in m->cell */
+static void add_simplex(Mesh* m, NumericsMatrix* Kt, const int* nd) {
+  const int d = m->dim, nv = d + 1;
+  const double lam = LAME_LAMBDA, mu = LAME_MU;
+  double G[4][3];
+  const double measure = simplex_gradients(m, nd, G);
+  for (int a = 0; a < nv; a++) m->cell[nv * m->ncell + a] = nd[a];
+  m->ncell++;
   /* K_ab,pq = |T| (lam G_ap G_bq + mu G_aq G_bp + mu delta_pq G_a.G_b) */
   for (int a = 0; a < nv; a++)
     for (int b = 0; b < nv; b++) {
@@ -236,6 +251,8 @@ static Mesh* mesh_build(int nx, int ny, double grade, int nz) {
   const long nsimplex = nz > 0 ? 12L * nx * ny * nz : 4L * nx * ny;
   NumericsMatrix* Kt = NM_create(NM_SPARSE, m->nfree, m->nfree);
   NM_triplet_alloc(Kt, nsimplex * (d + 1) * (d + 1) * d * d);
+  m->cell = malloc(nsimplex * (d + 1) * sizeof(int));
+  m->ncell = 0;
   for (int c = 0; c < 2; c++) m->fext_unit[c] = calloc(m->nfree, sizeof(double));
   for (int j = 0; j < ny; j++)
     for (int i = 0; i < nx; i++) {
@@ -399,12 +416,106 @@ static void contact_states(const Mesh* m, const GlobalFrictionContactProblem* p,
   (void)p;
 }
 
+/* Legacy VTK file of the solution: mesh, displacement, nodal contact reaction (global
+ * frame), contact state (-1 not a contact node, 0 separated, 1 sliding, 2 stuck), and per
+ * simplex the stress (Voigt xx yy zz xy yz xz, sigma_zz of plane strain in 2D) and its von
+ * Mises equivalent. See lma_viz.py. */
+static void write_vtk(const Mesh* m, const Solution* s, double mu, double F, double f,
+                      const char* filename) {
+  FILE* out = fopen(filename, "w");
+  if (!out) {
+    printf("cannot write %s\n", filename);
+    return;
+  }
+  const int d = m->dim, nv = d + 1;
+  fprintf(out, "# vtk DataFile Version 3.0\nLMA benchmark mu %g F %g f %g\nASCII\n", mu, F, f);
+  fprintf(out, "DATASET UNSTRUCTURED_GRID\nPOINTS %d double\n", m->nnodes);
+  for (int a = 0; a < m->nnodes; a++)
+    fprintf(out, "%.10g %.10g %.10g\n", m->X[d * a], m->X[d * a + 1],
+            d == 3 ? m->X[d * a + 2] : 0.0);
+  fprintf(out, "CELLS %d %d\n", m->ncell, m->ncell * (nv + 1));
+  for (int e = 0; e < m->ncell; e++) {
+    fprintf(out, "%d", nv);
+    for (int a = 0; a < nv; a++) fprintf(out, " %d", m->cell[nv * e + a]);
+    fprintf(out, "\n");
+  }
+  fprintf(out, "CELL_TYPES %d\n", m->ncell);
+  for (int e = 0; e < m->ncell; e++) fprintf(out, "%d\n", d == 2 ? 5 : 10);
+
+  /* nodal displacement (Dirichlet dofs: 0) */
+  double* U = calloc(3 * m->nnodes, sizeof(double));
+  for (int a = 0; a < m->nnodes; a++)
+    for (int p = 0; p < d; p++) {
+      const int I = m->free_index[d * a + p];
+      if (I >= 0) U[3 * a + p] = s->v[I];
+    }
+  /* contact reactions and states */
+  double* R = calloc(3 * m->nnodes, sizeof(double));
+  int* state = malloc(m->nnodes * sizeof(int));
+  for (int a = 0; a < m->nnodes; a++) state[a] = -1;
+  double rmax = 0.0, umax = 0.0;
+  for (int c = 0; c < m->ncontact; c++) {
+    rmax = fmax(rmax, fabs(s->r[d * c]));
+    umax = fmax(umax, fabs(s->u[d * c + 1]));
+  }
+  for (int c = 0; c < m->ncontact; c++) {
+    const int a = m->contact_node[c];
+    const double rn = s->r[d * c];
+    double ut = s->u[d * c + 1] * s->u[d * c + 1];
+    if (d == 3) ut += s->u[d * c + 2] * s->u[d * c + 2];
+    R[3 * a + 1] = rn; /* local frame (e_y, e_x, e_z) */
+    R[3 * a] = s->r[d * c + 1];
+    if (d == 3) R[3 * a + 2] = s->r[d * c + 2];
+    state[a] = rn <= 1e-8 * rmax ? 0 : (sqrt(ut) > 1e-8 * umax ? 1 : 2);
+  }
+  fprintf(out, "POINT_DATA %d\nVECTORS displacement double\n", m->nnodes);
+  for (int a = 0; a < m->nnodes; a++)
+    fprintf(out, "%.10g %.10g %.10g\n", U[3 * a], U[3 * a + 1], U[3 * a + 2]);
+  fprintf(out, "VECTORS reaction double\n");
+  for (int a = 0; a < m->nnodes; a++)
+    fprintf(out, "%.10g %.10g %.10g\n", R[3 * a], R[3 * a + 1], R[3 * a + 2]);
+  fprintf(out, "SCALARS contact_state int 1\nLOOKUP_TABLE default\n");
+  for (int a = 0; a < m->nnodes; a++) fprintf(out, "%d\n", state[a]);
+
+  /* constant strain and stress per simplex */
+  const double lam = LAME_LAMBDA, mu_l = LAME_MU;
+  fprintf(out, "CELL_DATA %d\nSCALARS stress double 6\nLOOKUP_TABLE default\n", m->ncell);
+  double* vm = malloc(m->ncell * sizeof(double));
+  for (int e = 0; e < m->ncell; e++) {
+    double G[4][3], eps[3][3] = {{0}};
+    simplex_gradients(m, &m->cell[nv * e], G);
+    for (int a = 0; a < nv; a++) {
+      const double* u = &U[3 * m->cell[nv * e + a]];
+      for (int p = 0; p < 3; p++)
+        for (int q = 0; q < 3; q++) eps[p][q] += 0.5 * (u[p] * G[a][q] + u[q] * G[a][p]);
+    }
+    const double tr = eps[0][0] + eps[1][1] + eps[2][2];
+    double sig[3][3];
+    for (int p = 0; p < 3; p++)
+      for (int q = 0; q < 3; q++) sig[p][q] = 2 * mu_l * eps[p][q] + (p == q ? lam * tr : 0.0);
+    const double sxx = sig[0][0], syy = sig[1][1], szz = sig[2][2];
+    vm[e] = sqrt(0.5 * ((sxx - syy) * (sxx - syy) + (syy - szz) * (syy - szz) +
+                        (szz - sxx) * (szz - sxx)) +
+                 3 * (sig[0][1] * sig[0][1] + sig[1][2] * sig[1][2] + sig[0][2] * sig[0][2]));
+    fprintf(out, "%.10g %.10g %.10g %.10g %.10g %.10g\n", sxx, syy, szz, sig[0][1], sig[1][2],
+            sig[0][2]);
+  }
+  fprintf(out, "SCALARS von_mises double 1\nLOOKUP_TABLE default\n");
+  for (int e = 0; e < m->ncell; e++) fprintf(out, "%.10g\n", vm[e]);
+  fclose(out);
+  free(vm);
+  free(U);
+  free(R);
+  free(state);
+}
+
 static void usage(const char* prog) {
   printf(
       "usage: %s [--case 1..5 | --mu x --F x --f x] [--nx n] [--ny n] [--grade r] [--3d nz]\n"
       "          [--solver id] [--tol t] [--itermax n] [--dump file] [--table2] [--verbose "
       "v]\n"
-      "          [--factorize] (time one LU of K)\n"
+      "          [--factorize] (time one LU of K) [--vtk prefix] (prefix_case<k>.vtk, see\n"
+      "          lma_viz.py)\n"
       "  default: the 5 cases of Table 1, nx = ny = 32 (uniform), GFC2D_NSN_AC (2D) or\n"
       "  GFC3D_NSN_AC (3D), tol 1e-10\n",
       prog);
@@ -415,6 +526,7 @@ int main(int argc, char** argv) {
   int factorize = 0;
   double grade = 1.0, tol = 1e-10, mu = -1.0, F = 0.0, f = 0.0;
   const char* dump = NULL;
+  const char* vtk = NULL;
   for (int a = 1; a < argc; a++) {
     const int more = a + 1 < argc;
     if (!strcmp(argv[a], "--case") && more)
@@ -441,6 +553,8 @@ int main(int argc, char** argv) {
       itermax = atoi(argv[++a]);
     else if (!strcmp(argv[a], "--dump") && more)
       dump = argv[++a];
+    else if (!strcmp(argv[a], "--vtk") && more)
+      vtk = argv[++a];
     else if (!strcmp(argv[a], "--table2"))
       table2 = 1;
     else if (!strcmp(argv[a], "--factorize"))
@@ -510,6 +624,14 @@ int main(int argc, char** argv) {
         cases[c][0], cases[c][1], cases[c][2], count[0], count[1], count[2], paper,
         dx * count[0], dx * count[1], dx * count[2], s.info, s.iter, s.error, s.time);
     if (s.info) failures++;
+    if (vtk) {
+      char name[1024];
+      if (mu < 0.0)
+        snprintf(name, sizeof(name), "%s_case%d.vtk", vtk, c + 1);
+      else
+        snprintf(name, sizeof(name), "%s.vtk", vtk);
+      write_vtk(m, &s, cases[c][0], cases[c][1], cases[c][2], name);
+    }
     /* equilibrium: sum of the normal reactions = -f h (+ reaction at D), tangential = -F h
      * (+ reactions on DE) */
     double srn = 0.0, srt = 0.0;

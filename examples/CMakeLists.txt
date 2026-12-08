@@ -237,6 +237,9 @@ if(${io_installed} GREATER -1)
 endif()
 
 
+# post-processing scripts that need the output of a C program (not tests)
+list(APPEND EXCLUDE_PATTERN_FROM_TESTS lma_viz)
+
 #  At this point, two lists are available :
 #  - EXAMPLES_DIRECTORIES : all dirs that shoulb be scanned to find examples sources
 #  - EXCLUDE_PATTERN_FROM_TESTS : a list of patterns, tests name matching with them will be excluded.
