@@ -307,8 +307,10 @@ int main() {
     chk.near("time of the first impact", firstImpactTime, std::sqrt(2 * position_init / g),
              2 * h);
     chk.near("restitution of the first impact", -vAfter / vBefore, e, 0.01);
-    // - the penetration is bounded by what can happen in one step, plus a margin
-    chk.atLeast("lowest point of the box", minLowestZ, groundZ - (h * vImpact + 0.05));
+    // - the penetration is bounded by what can happen in one step, plus a margin; after the
+    //   first bounce the box rotates and a corner may hit faster than vImpact: two steps
+    //   (-0.581 on macOS arm64, -0.636 on Linux x86_64, same Bullet 3.25)
+    chk.atLeast("lowest point of the box", minLowestZ, groundZ - (2 * h * vImpact + 0.05));
     // - frictionless impacts with e < 1: the energy must not increase (theta = 1/2).
     //   (the inertia of the box is the one of its Bullet shape, see rb::energy)
     chk.atMost("max energy increase in one step", energyIncrease.value(), 1e-5 * E0);

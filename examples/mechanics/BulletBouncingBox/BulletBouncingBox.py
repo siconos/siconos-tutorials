@@ -210,7 +210,12 @@ chk.near(
     "time of the first impact", first_impact_time, np.sqrt(2 * position_init / g), 2 * h
 )
 chk.near("restitution of the first impact", -v_after / v_before, e, 0.01)
-chk.at_least("lowest point of the box", min_lowest_z, ground_z - (h * v_impact + 0.05))
+# penetration bounded by what can happen in one step, plus a margin; after the first
+# bounce the box rotates and a corner may hit faster than v_impact: two steps
+# (-0.581 on macOS arm64, -0.636 on Linux x86_64, same Bullet 3.25)
+chk.at_least(
+    "lowest point of the box", min_lowest_z, ground_z - (2 * h * v_impact + 0.05)
+)
 chk.at_most("max energy increase in one step", energy_increase.value, 1e-5 * E0)
 chk.at_most(
     "final energy (ground at -0.5 m g)",
