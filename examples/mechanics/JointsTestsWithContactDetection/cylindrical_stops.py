@@ -16,6 +16,8 @@
 # limitations under the License.
 #
 #
+import os
+
 import numpy as np
 import siconos.integrators
 import siconos.numerics as sn
@@ -29,6 +31,10 @@ from siconos.mechanics.collision.tools import Contactor
 # Configuration of four stops, at 0 and 0.3 on the linear DoF and at
 # -pi and pi on the rotational DoF.
 # The values are [axis, position, direction], where direction must be -1 or 1.
+# ctest sets SICONOS_EXAMPLES_SHORT_RUN: shorter simulation for the tests (the joint
+# reaches its stops between t = 0.5 and t = 1), full simulation otherwise.
+short_run = "SICONOS_EXAMPLES_SHORT_RUN" in os.environ
+
 stops = [[0, 0, 1], [0, 0.3, -1], [1, -np.pi, 1], [1, np.pi, -1]]
 
 # Initial rotational velocity of the body attached to the first joint.
@@ -149,13 +155,16 @@ class Ctrl:
 
 options = sn.SolverOptions(sn.solver_ids.SICONOS_GENERIC_MECHANICAL_NSGS)
 options.iparam[sn.params.SICONOS_IPARAM_MAX_ITER] = 100000
-options.dparam[sn.params.SICONOS_DPARAM_TOL] = 1e-10
+# 1e-6, the GenericMechanical default: the scaled error has a floor ~1e-8..1e-7 here (a
+# relay block at round-off, see NATURAL_MAP_ERROR.md in siconos docs/devel), and 1e-10 made
+# 495 of the 500 steps stop at the iteration limit
+options.dparam[sn.params.SICONOS_DPARAM_TOL] = 1e-6
 options.update_internal(1, sn.solver_ids.SICONOS_FRICTION_3D_ONECONTACT_NSN)
 
 
 run_options = MechanicsHdf5Runner_run_options()
 run_options["t0"] = 0
-run_options["T"] = 5.0
+run_options["T"] = 1.0 if short_run else 5.0
 run_options["h"] = 0.01
 run_options["theta"] = 0.50001
 run_options["Newton_max_iter"] = 1
