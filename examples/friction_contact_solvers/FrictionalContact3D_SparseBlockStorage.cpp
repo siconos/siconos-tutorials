@@ -97,13 +97,13 @@ int main(int argc, char* argv[]) {
   MBlockMatrix->block = block;
   MBlockMatrix->blocknumber0 = 3;
   MBlockMatrix->blocknumber1 = 3;
-  size_t blocksize[3] = {3, 6, 9};
+  int blocksize[3] = {3, 6, 9};
   MBlockMatrix->blocksize0 = blocksize;
   MBlockMatrix->blocksize1 = blocksize;
   MBlockMatrix->filled1 = 4;
   MBlockMatrix->filled2 = 3;
-  size_t index1_data[4] = {0, 1, 2, 3};
-  size_t index2_data[3] = {0, 1, 2};
+  int index1_data[4] = {0, 1, 2, 3};
+  int index2_data[3] = {0, 1, 2};
   MBlockMatrix->index1_data = index1_data;
   MBlockMatrix->index2_data = index2_data;
 

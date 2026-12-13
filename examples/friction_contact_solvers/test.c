@@ -160,8 +160,8 @@ int main(int argc, char* argv[]) {
   MBlockMatrix->blocksize1 = blocksize;
   MBlockMatrix->filled1 = 5;
   MBlockMatrix->filled2 = 4;
-  size_t index1_data[5] = {0, 1, 2, 3, 4};
-  size_t index2_data[4] = {0, 1, 2, 3};
+  int index1_data[5] = {0, 1, 2, 3, 4};
+  int index2_data[4] = {0, 1, 2, 3};
   MBlockMatrix->index1_data = index1_data;
   MBlockMatrix->index2_data = index2_data;
 
@@ -185,8 +185,8 @@ int main(int argc, char* argv[]) {
   HBlockMatrix->blocksize1 = blocksize1;
   HBlockMatrix->filled1 = 5;
   HBlockMatrix->filled2 = 4;
-  size_t hindex1_data[5] = {0, 1, 2, 3, 4};
-  size_t hindex2_data[4] = {0, 1, 0, 1};
+  int hindex1_data[5] = {0, 1, 2, 3, 4};
+  int hindex2_data[4] = {0, 1, 0, 1};
   HBlockMatrix->index1_data = hindex1_data;
   HBlockMatrix->index2_data = hindex2_data;
   SBM_print(HBlockMatrix);

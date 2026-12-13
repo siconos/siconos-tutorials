@@ -158,13 +158,13 @@ int main(int argc, char* argv[]) {
   MBlockMatrix->block = block;
   MBlockMatrix->blocknumber0 = 3;
   MBlockMatrix->blocknumber1 = 3;
-  size_t blocksize[3] = {3, 6, 9};
+  int blocksize[3] = {3, 6, 9};
   MBlockMatrix->blocksize0 = blocksize;
   MBlockMatrix->blocksize1 = blocksize;
   MBlockMatrix->filled1 = 4;
   MBlockMatrix->filled2 = 3;
-  size_t index1_data[4] = {0, 1, 2, 3};
-  size_t index2_data[3] = {0, 1, 2};
+  int index1_data[4] = {0, 1, 2, 3};
+  int index2_data[3] = {0, 1, 2};
   MBlockMatrix->index1_data = index1_data;
   MBlockMatrix->index2_data = index2_data;
 
@@ -181,14 +181,14 @@ int main(int argc, char* argv[]) {
   HBlockMatrix->block = hblock;
   HBlockMatrix->blocknumber0 = 3;
   HBlockMatrix->blocknumber1 = 1;
-  size_t blocksize0[3] = {3, 6, 9};
-  size_t blocksize1[1] = {3};
+  int blocksize0[3] = {3, 6, 9};
+  int blocksize1[1] = {3};
   HBlockMatrix->blocksize0 = blocksize0;
   HBlockMatrix->blocksize1 = blocksize1;
   HBlockMatrix->filled1 = 4;
   HBlockMatrix->filled2 = 2;
-  size_t hindex1_data[4] = {0, 1, 1, 2};
-  size_t hindex2_data[3] = {0, 0};
+  int hindex1_data[4] = {0, 1, 1, 2};
+  int hindex2_data[3] = {0, 0};
   HBlockMatrix->index1_data = hindex1_data;
   HBlockMatrix->index2_data = hindex2_data;
 
