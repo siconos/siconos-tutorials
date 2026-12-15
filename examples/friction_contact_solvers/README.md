@@ -16,7 +16,7 @@ The two solvers compared are:
   runs `fc3d_nsgs` on it.
 - `GFC3D_NSGS` (velocity update) gives the same iterates without forming W. It keeps
   v = M^{-1} q + Z r, with Z = M^{-1} H. The method is described in siconos
-  `docs/devel/GFC3D_NSGS_VELOCITY.md`.
+  `docs/devel/GLOBAL_FRICTION_CONTACT.md#nsgs-velocity`.
 
 The program generates three kinds of problem, with M and H in `NM_SPARSE` storage:
 
@@ -68,7 +68,7 @@ VECLIB_MAXIMUM_THREADS=1 ./gfc3d_nsgs_benchmark fem 20 20 6 500 10
 
 ### Results (arm64 Mac, Accelerate, 1 thread)
 
-The full table and its analysis are in `docs/devel/GFC3D_NSGS_VELOCITY.md` §6. In short:
+The full table and its analysis are in `docs/devel/GLOBAL_FRICTION_CONTACT.md#nsgs-velocity` §6. In short:
 
 | case | nnz W | nnz Z | sweeps | WR total | GFC3D_NSGS total, k = 1 / 10 |
 |---|---|---|---|---|---|
@@ -144,7 +144,7 @@ Build it as `gfc3d_nsgs_benchmark.c` above, then run:
 ```
 
 Other options: `--case 1..5`, `--mu x --F x --f x` (one load case), `--tol`, `--itermax`,
-`--verbose`. The timings on refined meshes are in siconos `docs/devel/NSN_FEM_PROFILE.md`.
+`--verbose`. The timings on refined meshes are in siconos `docs/devel/GLOBAL_FRICTION_CONTACT.md#nsn-fem-profile`.
 
 ### Visualization (`lma_viz.py`, pyvista)
 
