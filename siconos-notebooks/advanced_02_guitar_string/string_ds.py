@@ -7,9 +7,6 @@ Based on JSV Issanchou paper.
 import math
 
 import numpy as np
-
-# import scipy.sparse as scs
-import numpywrappers as npw
 import siconos.modeling as sm
 
 
@@ -26,7 +23,6 @@ class StringDS(sm.LagrangianLinearTIDS):
         umax,
         imax,
         damping_parameters,
-        use_sparse=True,
         modal_form=True,
     ):
         """Build string
@@ -47,8 +43,6 @@ class StringDS(sm.LagrangianLinearTIDS):
         damping_parameters: dictionnary
             constant parameters related to damping.
             keys must be ['nu_air', 'rho_air', 'delta_ve', '1/qte']
-        use_sparse: bool, optional
-            true to use sparse storage for K,C ... matrices, default=True
         modal_form: bool, optional
             true to use modal formalisation of the dynamics, default=True
 
@@ -68,15 +62,9 @@ class StringDS(sm.LagrangianLinearTIDS):
         msg = "StringDS : missing parameter value for damping."
         for name in self.__damping_parameters_names:
             assert name in self.damping_parameters, msg
-        self.use_sparse = use_sparse
         self.modal_form = modal_form
-        if not modal_form:
-            self.use_sparse = False
         if self.modal_form:
-            if use_sparse:
-                self.compute_linear_coeff = self._compute_linear_coeff_sparse
-            else:
-                self.compute_linear_coeff = self._compute_linear_coeff_dense
+            self.compute_linear_coeff = self._compute_linear_coeff_dense
             self.compute_initial_state = self._compute_initial_state_modal
         else:
             self.compute_linear_coeff = self._compute_linear_coeff_std
@@ -85,8 +73,11 @@ class StringDS(sm.LagrangianLinearTIDS):
         self.s_mat = self.compute_s_mat()
         mass, stiffness_mat, damping_mat = self.compute_linear_coeff()
         q0 = self.compute_initial_state(imax, umax)
-        v0 = npw.zeros_like(q0)
-        super().__init__(q0, v0, mass, stiffness_mat, damping_mat)
+        v0 = np.zeros_like(q0)
+        # the arrays are copied into the DS (sm.copy_t)
+        super().__init__(q0, v0, mass, sm.copy_t)
+        self.setStiffnessMatrix(stiffness_mat, sm.copy_t)
+        self.setDampingMatrix(damping_mat, sm.copy_t)
         if not self.modal_form:
             self.apply_boundary_conditions()
 
@@ -99,7 +90,7 @@ class StringDS(sm.LagrangianLinearTIDS):
         q0 = [slope * i * dx for i in range(imax)]
         slope = umax / (imax * dx - self.length)
         q0 += [slope * (i * dx - self.length) for i in range(imax, self.ndof)]
-        return npw.asrealarray(q0)
+        return np.asarray(q0, dtype=np.float64)
 
     def _compute_initial_state_modal(self, imax, umax):
         """Set initial positions of the string,
@@ -110,7 +101,7 @@ class StringDS(sm.LagrangianLinearTIDS):
         q0[...] = np.dot(self.s_mat.T, q0)
         coeff = self.length / self._N
         q0 *= coeff
-        return npw.asrealarray(q0)
+        return q0
 
     def eigenfreq(self, j):
         """Compute eigenfrequency number j"""
@@ -127,32 +118,6 @@ class StringDS(sm.LagrangianLinearTIDS):
         else:
             raise AttributeError("Unknown boundary type")
 
-    def _compute_linear_coeff_sparse(self):
-        """Compute M, K and C matrices of the Lagrangian DS
-        K = Omega^2
-        C = 2.Gamma
-        """
-        mass = sm.SimpleMatrix(self.ndof, self.ndof, sm.SPARSE, self.ndof)
-        for i in range(self.ndof):
-            mass.setValue(i, i, 1.0)
-        indices = np.arange(self.ndof)
-        # --- Omega^2 matrix ---
-        omega = npw.asrealarray(
-            [1.0 + self.stiffness_coeff * j**2 for j in range(self.ndof)]
-        )
-        coeff = (indices * math.pi * self.c0 / self.length) ** 2
-        omega *= coeff
-        stiffness_mat = sm.SimpleMatrix(self.ndof, self.ndof, sm.SPARSE, self.ndof)
-        for i in range(self.ndof):
-            stiffness_mat.setValue(i, i, omega[i])
-
-        # 2.S.Gamma.S-1
-        sigma = self.compute_damping(np.sqrt(omega) / (2.0 * math.pi))
-        damping_mat = sm.SimpleMatrix(self.ndof, self.ndof, sm.SPARSE, self.ndof)
-        for i in range(self.ndof):
-            damping_mat.setValue(i, i, 2.0 * sigma[i])
-        return mass, stiffness_mat, damping_mat
-
     def _compute_linear_coeff_dense(self):
         """Compute M, K and C matrices of the Lagrangian DS
         K = Omega^2
@@ -161,17 +126,15 @@ class StringDS(sm.LagrangianLinearTIDS):
         mass = np.identity(self.ndof, dtype=np.float64)
 
         # --- Omega^2 matrix ---
-        omega = npw.asrealarray(
-            [1.0 + self.stiffness_coeff * j**2 for j in range(self.ndof)]
-        )
+        omega = np.array([1.0 + self.stiffness_coeff * j**2 for j in range(self.ndof)])
         indices = np.arange(self.ndof)
         coeff = (indices * math.pi * self.c0 / self.length) ** 2
         omega *= coeff
-        stiffness_mat = npw.asrealarray(np.diag(omega))
+        stiffness_mat = np.diag(omega)
 
         # 2.S.Gamma.S-1
         sigma = self.compute_damping(np.sqrt(omega) / (2.0 * math.pi))
-        damping_mat = npw.asrealarray(np.diag(sigma))
+        damping_mat = np.diag(sigma)
         damping_mat *= 2.0
         return mass, stiffness_mat, damping_mat
 
@@ -195,7 +158,7 @@ class StringDS(sm.LagrangianLinearTIDS):
         """Compute 'S' matrix (normal modes)"""
         indices = np.arange(self.ndof)
         row = indices.reshape(1, self.ndof)
-        s_mat = npw.asrealarray(row * row.T)
+        s_mat = np.asarray(row * row.T, dtype=np.float64)
         s_mat *= math.pi / self._N
         s_mat[...] = math.sqrt(2.0 / self.length) * np.sin(s_mat)
         return s_mat

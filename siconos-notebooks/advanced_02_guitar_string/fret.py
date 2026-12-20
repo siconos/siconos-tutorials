@@ -4,7 +4,6 @@ a siconos interaction
 
 import matplotlib.pyplot as plt
 import numpy as np
-import numpywrappers as npw
 import siconos.integrators
 import siconos.modeling as sm
 import siconos.nonsmooth_formulations
@@ -19,26 +18,24 @@ class Fret(sm.Interaction):
     def __init__(self, string, position=None, restitution_coeff=1.0):
         """ " """
         # siconos relation
-        self.position = position[1] * npw.ones(1)
+        self.position = position[1]
         self.contact_index = position[0]
         if string.modal_form:
             coeff = 1.0  # string.length / string._N
-            if string.use_sparse:
-                hmat = sm.SimpleMatrix(1, string.ndof, sm.SPARSE, string.ndof)
-                for i in range(string.ndof):
-                    val = coeff * string.s_mat[self.contact_index, i]
-                    hmat.setValue(0, i, val)
-            else:
-                hmat = npw.zeros((1, string.ndof))
-                hmat[...] = string.s_mat[self.contact_index, :]
-                hmat *= coeff
+            hmat = np.zeros((1, string.ndof), order="F")
+            hmat[...] = string.s_mat[self.contact_index, :]
+            hmat *= coeff
         else:
-            hmat = npw.zeros((1, string.ndof))
+            hmat = np.zeros((1, string.ndof), order="F")
             hmat[0, self.contact_index] = 1.0
 
         e = restitution_coeff
         nslaw = sm.NewtonImpactNSL(e)
-        relation = sm.LagrangianLinearTIR(hmat, -self.position)
+        # the relation uses hmat and b without copying them, and the Python objects
+        # may be freed once this constructor returns: keep them in the interaction
+        self._hmat = hmat
+        self._b = np.array([-self.position])
+        relation = sm.LagrangianLinearTIR(self._hmat, self._b)
         super().__init__(nslaw, relation)
 
 
@@ -81,7 +78,7 @@ class Guitar(sm.NonSmoothDynamicalSystem):
         # simulation initialization
         ndof = strings[0].ndof
         self.fret_position = frets[0].contact_index
-        self.data = npw.zeros((self.nb_time_steps + 1, 3 + ndof))
+        self.data = np.zeros((self.nb_time_steps + 1, 3 + ndof))
 
     def save_state(self, k):
         self.data[k, 0] = self.simu.nextTime()
@@ -89,8 +86,8 @@ class Guitar(sm.NonSmoothDynamicalSystem):
             self.data[k, 3:] = np.dot(self.strings[0].s_mat, self.strings[0].q())
         else:
             self.data[k, 3:] = self.strings[0].q()
-        self.data[k, 1] = self.frets[0].y(0)
-        self.data[k, 2] = self.frets[0].lambda_(1)
+        self.data[k, 1] = self.frets[0].y(0)[0]
+        self.data[k, 2] = self.frets[0].lambda_python(1)[0]
 
     def plot_state(self, nfig=1, pdffile=None):
         """

@@ -358,6 +358,45 @@ foreach(current_dir IN LISTS EXAMPLES_DIRECTORIES)
   endforeach()
 endforeach()
 
+# === notebooks ===
+# The tutorial notebooks are executed (tools/run_notebook.py, in a copy of their
+# directory): a test fails when a cell raises. The other notebooks of the repository
+# post-process results (of examples or simulation campaigns) that must exist first.
+if((HAS_PYTHON_WRAPPER OR HAS_PYB11_WRAPPER) AND ${kernel_installed} GREATER -1)
+  include(FindPythonModule)
+  find_python_module(nbclient)
+  find_python_module(ipykernel)
+  # (find_python_module sets <module>_FOUND in its own scope only: use the cached file)
+  if(nbclient_file AND ipykernel_file)
+    set(notebooks
+      siconos-notebooks/st01_diode_bridge.ipynb
+      siconos-notebooks/st02_bouncing_ball.ipynb
+      siconos-notebooks/advanced_01_impacting_bar.ipynb
+      siconos-notebooks/advanced_02_guitar_string/run_string.ipynb
+      examples/electronics/DiodeBridge/DiodeBridge.ipynb
+    )
+    # event-driven simulation: CvodeOSI needs SUNDIALS
+    if(SICONOS_HAS_SUNDIALS)
+      list(APPEND notebooks siconos-notebooks/st03_bouncing_ball_ed.ipynb)
+    endif()
+    foreach(notebook IN LISTS notebooks)
+      get_filename_component(notebook_name ${notebook} NAME_WE)
+      set(working_dir ${CMAKE_CURRENT_BINARY_DIR}/notebooks/${notebook_name})
+      file(MAKE_DIRECTORY ${working_dir})
+      add_test(
+        NAME notebook_${notebook_name}
+        COMMAND ${siconos_SCRIPT} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/run_notebook.py
+          ${CMAKE_CURRENT_SOURCE_DIR}/../${notebook} ${tests_timeout}
+        WORKING_DIRECTORY ${working_dir})
+      set_tests_properties(notebook_${notebook_name} PROPERTIES
+        TIMEOUT ${tests_timeout}
+        ENVIRONMENT "MPLBACKEND=Agg")
+    endforeach()
+  else()
+    message(STATUS "nbclient or ipykernel not found: notebooks are not tested")
+  endif()
+endif()
+
 # separate treatment for mechanisms
 # === mechanisms ===
 string(FIND "${installed_targets}" "mechanisms" mechanisms_installed)
