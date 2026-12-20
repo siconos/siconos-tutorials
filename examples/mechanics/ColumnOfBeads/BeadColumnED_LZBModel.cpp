@@ -144,7 +144,7 @@ int main(int argc, char* argv[]) {
     // --- Simulation ---
     // ----------------
     // -- (1) OneStepIntegrators --
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
 
     std::vector<std::shared_ptr<siconos::modeling::LagrangianLinearTIDS>> VecOfallDS(
         NumberBalls);

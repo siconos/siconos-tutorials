@@ -120,7 +120,7 @@ int main(int argc, char* argv[]) {
     // ------------------
 
     // -- (1) OneStepIntegrators --
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
 
     // -- (2) Time discretisation --
     auto t = std::make_shared<siconos::simulation::TimeDiscretisation>(t0, h);
@@ -244,7 +244,7 @@ int main(int argc, char* argv[]) {
                                 siconos::algebra::io::ASCII_OUT,
                                 siconos::algebra::io::WriteType::nodim);
 
-    // relative tolerance: the event-driven integration (Lsodar, event location) differs
+    // relative tolerance: the event-driven integration (CvodeOSI, event location) differs
     // with the platform (libm, blas) by up to 1e-9 in absolute value
     double error = 0.0, eps = 1e-8 * dataPlot.cwiseAbs().maxCoeff();
     if ((error = siconos::algebra::io::compareRefFile(

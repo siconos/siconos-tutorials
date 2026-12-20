@@ -173,7 +173,7 @@ int main(int argc, char* argv[]) {
     auto TimeDiscret =
         std::make_shared<siconos::simulation::TimeDiscretisation>(TimeInitial, StepSize);
     // 2. Integration solver for one step
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
     // 3. Nonsmooth problem
     auto impact = std::make_shared<siconos::nonsmooth_formulations::LCP>();
     auto acceleration = std::make_shared<siconos::nonsmooth_formulations::LCP>();

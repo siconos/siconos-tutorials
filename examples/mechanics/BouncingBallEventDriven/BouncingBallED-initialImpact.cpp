@@ -108,7 +108,7 @@ int main(int argc, char* argv[]) {
     // ------------------
 
     // -- (1) OneStepIntegrators --
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
 
     // -- (2) Time discretisation --
     auto t = std::make_shared<siconos::simulation::TimeDiscretisation>(t0, h);
@@ -123,7 +123,7 @@ int main(int argc, char* argv[]) {
     // (persistent contact, index set 2) when its rebound velocity falls below this
     // tolerance. With e = 0.9 the rebound velocities decrease as 0.9^n (Zeno
     // accumulation at t* = 2 e |v0| / (g (1 - e)) = 1.83486 s) and reach 2.2e-12 after
-    // ~250 bounces, where the integration error on the velocity (Lsodar, root finding) is
+    // ~250 bounces, where the integration error on the velocity (CvodeOSI, root finding) is
     // of the same order: the bounce at which the ball comes to rest then depended on
     // round-off (one bounce later on Linux x86_64 than on macOS arm64, all the following
     // rows shifted). With 1e-8, four orders of magnitude above that noise, the switch

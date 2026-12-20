@@ -380,7 +380,7 @@ int main(int argc, char* argv[]) {
 
   //    StratBuckConverter->getEventsManagerPtr()->setTick(h_step/100000.);
 
-  //     LCP* LCP_BuckConverter = new LCP(StratBuckConverter,"LCP","NSQP", 100, 1e-7 );
+  //     LCP* LCP_BuckConverter = new LCP(StratBuckConverter,"LCP","LEMKE", 100, 1e-7 );
   //    LCP* LCP_BuckConverter = new LCP(StratBuckConverter,"LCP","Lemke", 100, 0.0001 );
   //     LCP* LCP_BuckConverter = new LCP(StratBuckConverter,"LCP","LexicoLemke", 100, 1e-4,0,
   //     "toto",0.0,1.0 );
@@ -584,7 +584,7 @@ int main(int argc, char* argv[]) {
   siconos::algebra::io::write("BuckConverter.dat", dataPlot, siconos::algebra::io::ASCII_OUT,
                               siconos::algebra::io::WriteType::nodim);
 
-  // relative tolerance: the event-driven integration (Lsodar, event location) differs
+  // relative tolerance: the event-driven integration (CvodeOSI, event location) differs
   // with the platform (libm, blas) by up to 1e-9 in absolute value
   double error = 0.0, eps = 1e-8 * dataPlot.cwiseAbs().maxCoeff();
   if ((error = siconos::algebra::io::compareRefFile(dataPlot, "BuckConverter.ref", eps)) > eps)

@@ -161,7 +161,7 @@ int main(int argc, char* argv[]) {
     auto aTiDisc = std::make_shared<siconos::simulation::TimeDiscretisation>(t0, h_step);
 
     // -- (3) Non smooth problem
-    auto aLCP = std::make_shared<siconos::nonsmooth_formulations::LCP>(SICONOS_LCP_NSQP);
+    auto aLCP = std::make_shared<siconos::nonsmooth_formulations::LCP>(SICONOS_LCP_LEMKE);
 
     // -- (4) Simulation setup with (1) (2) (3)
     auto aTS = std::make_shared<siconos::simulation::TimeStepping>(DiodeBridgePowSup, aTiDisc,

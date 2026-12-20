@@ -115,7 +115,7 @@ int main(int argc, char* argv[]) {
     // 1. Time discretization
     auto TimeDiscret = std::make_shared<siconos::simulation::TimeDiscretisation>(t0, h);
     // 2. Integration solver for one step
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
     // 3. Nonsmooth problem
     auto impact = std::make_shared<siconos::nonsmooth_formulations::LCP>();
     auto acceleration = std::make_shared<siconos::nonsmooth_formulations::LCP>();
@@ -128,10 +128,10 @@ int main(int argc, char* argv[]) {
 
     // =========================== End of model definition ===========================
 
-    // auto lsodar = std::static_pointer_cast<LsodarOSI>(OSI);
-    // lsodar->setMinMaxStepSizes(9.5e-4,1.0e-3);
-    // lsodar->setTol(1,1.0e-3,1.0e-6);
-    // lsodar->setMaxOrder(2, 2);
+    // auto cvode = std::static_pointer_cast<CvodeOSI>(OSI);
+    // cvode->setMinMaxStepSizes(9.5e-4,1.0e-3);
+    // cvode->setTol(1,1.0e-3,1.0e-6);
+    // cvode->setMaxOrder(2, 2);
 
     // ================================= Computation =================================
 
@@ -225,13 +225,13 @@ int main(int argc, char* argv[]) {
 
     // --- Output files ---
     std::cout << "====> Output file writing ...\n";
-    siconos::algebra::io::write("SimplePendulumED_Lsodar.dat", DataPlot,
+    siconos::algebra::io::write("SimplePendulumED_Cvode.dat", DataPlot,
                                 siconos::algebra::io::ASCII_OUT,
                                 siconos::algebra::io::WriteType::nodim);
-    // relative tolerance: the event-driven integration (Lsodar, event location) differs
+    // relative tolerance: the event-driven integration (CvodeOSI, event location) differs
     // with the platform (libm, blas) by up to 1e-9 in absolute value
     double error = 0.0, eps = 1e-8 * DataPlot.cwiseAbs().maxCoeff();
-    if ((error = siconos::algebra::io::compareRefFile(DataPlot, "SimplePendulumED_Lsodar.ref",
+    if ((error = siconos::algebra::io::compareRefFile(DataPlot, "SimplePendulumED_Cvode.ref",
                                                       eps)) > eps)
       return 1;
     return 0;

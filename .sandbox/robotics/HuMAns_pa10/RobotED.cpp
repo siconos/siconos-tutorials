@@ -141,7 +141,7 @@ int main(int argc, char* argv[]) {
     auto s(new EventDriven(t));
 
     // -- OneStepIntegrators --
-    auto OSI(new LsodarOSI(arm));
+    auto OSI(new CvodeOSI(arm));
     s->insertIntegrator(OSI);
     // -- OneStepNsProblem --
     IntParameters iparam(5);

@@ -138,10 +138,10 @@ int main(int argc, char* argv[]) {
     auto OSI = std::make_shared<siconos::integrators::MoreauJeanOSI>(theta);
 
     // -- OneStepNsProblem --
-    auto osnspb = std::make_shared<siconos::nonsmooth_formulations::LCP>(SICONOS_LCP_QP);
+    auto osnspb = std::make_shared<siconos::nonsmooth_formulations::LCP>(SICONOS_LCP_LEMKE);
 
     // solver
-    // osnspb->numericsSolverOptions()->solverId=SICONOS_LCP_QP;
+    // osnspb->numericsSolverOptions()->solverId=SICONOS_LCP_LEMKE;
 
     // max number of iterations
     osnspb->numericsSolverOptions()->iparam[0] = 101;

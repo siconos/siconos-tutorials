@@ -153,9 +153,9 @@ int main(int argc, char* argv[]) {
   // -------------
   // --- Model process ---
   // -------------
-  auto simLsodar = std::make_shared<siconos::control::ControlLsodarSimulation>(t0, T, h);
+  auto simCvode = std::make_shared<siconos::control::ControlCvodeSimulation>(t0, T, h);
 
-  simLsodar->addDynamicalSystem(plant);
+  simCvode->addDynamicalSystem(plant);
   // ------------------
   // --- Simulation ---
   // ------------------
@@ -381,8 +381,8 @@ int main(int argc, char* argv[]) {
 
   twisting->noUeq(true);
   twisting->setSizeu(2);
-  simLsodar->addSensor(sensor, hControl);
-  simLsodar->addActuator(twisting, hControl);
+  simCvode->addSensor(sensor, hControl);
+  simCvode->addActuator(twisting, hControl);
 
   // =========================== End of model definition ===========================
 
@@ -392,13 +392,13 @@ int main(int argc, char* argv[]) {
 
   cout << "====> Simulation initialisation ...\n\n";
   // initialise the process and the ControlManager
-  simLsodar->initialize();
+  simCvode->initialize();
 
-  //  (std::static_pointer_cast<LsodarOSI>(simLsodar->integrator()))->setJT(1);
-  //  (std::static_pointer_cast<LsodarOSI>(simLsodar->integrator()))->setMaxOrder(0, 5);
+  //  (std::static_pointer_cast<CvodeOSI>(simCvode->integrator()))->setJT(1);
+  //  (std::static_pointer_cast<CvodeOSI>(simCvode->integrator()))->setMaxOrder(0, 5);
   cout << "====> Simulation run ...\n\n";
-  simLsodar->run();
-  auto& data = *simLsodar->data();
+  simCvode->run();
+  auto& data = *simCvode->data();
   siconos::algebra::io::write("SMCElectroPneumatic.dat", data, siconos::algebra::io::ASCII_OUT,
                               siconos::algebra::io::WriteType::nodim);
   double error = 0.0, eps = 1e-8;

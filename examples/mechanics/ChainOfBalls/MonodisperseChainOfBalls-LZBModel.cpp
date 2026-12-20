@@ -140,7 +140,7 @@ int main(int argc, char* argv[]) {
     // -------------
     auto BallChain = std::make_shared<siconos::modeling::NonSmoothDynamicalSystem>(t0, T);
     // -- (1) OneStepIntegrators --
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
 
     std::vector<std::shared_ptr<siconos::modeling::LagrangianLinearTIDS>> VecOfallDS;
     double _Rball, _massBall, _Pos0Ball, _Vel0Ball;

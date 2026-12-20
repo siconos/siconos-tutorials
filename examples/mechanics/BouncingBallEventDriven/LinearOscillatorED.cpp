@@ -119,7 +119,7 @@ int main(int argc, char* argv[]) {
     // ----------------
 
     // -- (1) OneStepIntegrators --
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
 
     // -- (2) Time discretisation --
     auto t = std::make_shared<siconos::simulation::TimeDiscretisation>(t0, h);

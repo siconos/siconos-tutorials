@@ -129,7 +129,7 @@ int main(int argc, char* argv[]) {
     auto s(new EventDriven(t));
 
     // -- OneStepIntegrators --
-    auto OSI(new LsodarOSI(arm));
+    auto OSI(new CvodeOSI(arm));
 
     IntParameters iparam(5);
     iparam[0] = 1000;  // Max number of iteration

@@ -175,7 +175,7 @@ int main(int argc, char* argv[]) {
     auto TimeDiscret =
         std::make_shared<siconos::simulation::TimeDiscretisation>(TimeInitial, StepSize);
     // 2. Integration solver for one step
-    auto OSI = std::make_shared<siconos::integrators::LsodarOSI>();
+    auto OSI = std::make_shared<siconos::integrators::CvodeOSI>();
     // 3. Nonsmooth problem
     auto impact = std::make_shared<siconos::nonsmooth_formulations::LCP>();
     auto acceleration = std::make_shared<siconos::nonsmooth_formulations::LCP>();
@@ -296,7 +296,7 @@ int main(int argc, char* argv[]) {
     std::cout << "====> Output file writing ...\n";
     siconos::algebra::io::write("RBED.dat", DataPlot, siconos::algebra::io::ASCII_OUT,
                                 siconos::algebra::io::WriteType::nodim);
-    // relative tolerance: the event-driven integration (Lsodar, event location) differs
+    // relative tolerance: the event-driven integration (CvodeOSI, event location) differs
     // with the platform (libm, blas) by up to 1e-9 in absolute value
     double error = 0.0, eps = 1e-8 * DataPlot.cwiseAbs().maxCoeff();
     if ((error = siconos::algebra::io::compareRefFile(DataPlot, "RBED.ref", eps)) > eps)
