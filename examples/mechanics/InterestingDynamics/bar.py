@@ -125,7 +125,7 @@ def apply_forces(body):
             scale * constant * math.sin(angle) / (aspect_ratio**2),
         ]
     )
-    body.setConstantMext(mext, sm.alias_t)
+    body.setConstantMext(mext, sm.copy_t)
 
 
 # Run the simulation from the inputs previously defined and add

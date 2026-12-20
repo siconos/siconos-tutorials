@@ -291,7 +291,11 @@ class Fret(sm.Interaction):
         e = restitution_coeff
         nslaw = sm.NewtonImpactNSL(e)
         dist = -contact_positions[1]
-        relation = sm.LagrangianLinearTIR(hmat, npw.asrealarray([dist]))
+        # the relation uses hmat and e without copying them, and the Python objects
+        # may be freed once this constructor returns: keep them in the interaction
+        self._hmat = hmat
+        self._e = npw.asrealarray([dist])
+        relation = sm.LagrangianLinearTIR(self._hmat, self._e)
         super().__init__(nslaw, relation)
 
 
